@@ -1,0 +1,25 @@
+# Binaries
+*.exe
+bin/
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Env files
+.env
+.env.*
+
+# Test files
+*_test.go
+**/*_test.go
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
