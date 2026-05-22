@@ -8,6 +8,7 @@ import (
 	"github.com/choiruladamm/url-shortener/internal/service"
 	"github.com/choiruladamm/url-shortener/pkg/response"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type AuthHandler struct {
@@ -104,7 +105,7 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 
-	userID := userIDVal.(models.UserResponse).ID
+	userID := userIDVal.(uuid.UUID)
 
 	user, err := h.authService.GetUserByID(c.Request.Context(), userID)
 	if err != nil {

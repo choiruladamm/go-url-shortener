@@ -220,3 +220,82 @@ func TestResponseFormat(t *testing.T) {
 		t.Errorf("success = %v, want true", resp["success"])
 	}
 }
+
+type mockUserRepository struct {
+	user *models.User
+	err  error
+}
+
+func (m *mockUserRepository) Create(ctx context.Context, user *models.User) error {
+	return m.err
+}
+
+func (m *mockUserRepository) FindByEmail(ctx context.Context, email string) (*models.User, error) {
+	return m.user, m.err
+}
+
+func (m *mockUserRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
+	return m.user, m.err
+}
+
+func TestAuthHandler_Me_Success(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	userID := uuid.New()
+	testUser := &models.User{
+		ID:        userID,
+		Email:     "me@example.com",
+		CreatedAt: time.Now(),
+	}
+
+	mockRepo := &mockUserRepository{user: testUser}
+	authSvc := service.NewAuthService(mockRepo, "test-secret", 24*time.Hour)
+	h := NewAuthHandler(authSvc)
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/api/auth/me", nil)
+
+	// Simulate middleware putting uuid.UUID in context
+	c.Set("user_id", userID)
+
+	h.Me(c)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status %d, got %d", http.StatusOK, w.Code)
+	}
+
+	var response map[string]interface{}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("failed to unmarshal response: %v", err)
+	}
+
+	if response["success"] != true {
+		t.Errorf("expected success to be true, got %v", response["success"])
+	}
+
+	data := response["data"].(map[string]interface{})
+	if data["email"] != "me@example.com" {
+		t.Errorf("expected email 'me@example.com', got '%v'", data["email"])
+	}
+}
+
+func TestAuthHandler_Me_Error(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	mockRepo := &mockUserRepository{err: service.ErrInvalidCredentials}
+	authSvc := service.NewAuthService(mockRepo, "test-secret", 24*time.Hour)
+	h := NewAuthHandler(authSvc)
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/api/auth/me", nil)
+
+	c.Set("user_id", uuid.New())
+
+	h.Me(c)
+
+	if w.Code != http.StatusInternalServerError {
+		t.Errorf("expected status %d, got %d", http.StatusInternalServerError, w.Code)
+	}
+}
