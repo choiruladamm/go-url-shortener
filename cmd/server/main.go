@@ -127,11 +127,10 @@ func setupRouter(
 	// API routes
 	api := router.Group("/api")
 	{
-		// Auth routes (public)
 		auth := api.Group("/auth")
 		{
-			auth.POST("/register", authHandler.Register)
-			auth.POST("/login", authHandler.Login)
+			auth.POST("/login", middleware.RateLimit(5, time.Minute), authHandler.Login)
+			auth.POST("/register", middleware.RateLimit(3, time.Minute), authHandler.Register)
 			auth.GET("/me", authMiddleware.RequireAuth(), authHandler.Me)
 		}
 

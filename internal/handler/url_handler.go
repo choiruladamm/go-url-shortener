@@ -87,14 +87,14 @@ func (h *URLHandler) ListURLs(c *gin.Context) {
 // @Tags urls
 // @Produce json
 // @Param code path string true "Short URL code"
-// @Success 301 {string} string "Redirect to original URL"
+// @Success 302 {string} string "Redirect to original URL"
 // @Failure 404 {object} response.ErrorResponse "URL not found"
 // @Failure 410 {object} response.ErrorResponse "URL has expired"
 // @Router /api/urls/{code} [get]
 func (h *URLHandler) RedirectURL(c *gin.Context) {
 	code := c.Param("code")
 
-url, err := h.urlService.GetURLByCode(c.Request.Context(), code)
+	url, err := h.urlService.GetURLByCode(c.Request.Context(), code)
 	if err != nil {
 		if errors.Is(err, service.ErrURLExpired) {
 			response.Error(c, http.StatusGone, "URL_EXPIRED", "URL has expired")
@@ -110,7 +110,7 @@ url, err := h.urlService.GetURLByCode(c.Request.Context(), code)
 		UserAgent: c.GetHeader("User-Agent"),
 	})
 
-	c.Redirect(http.StatusMovedPermanently, url.OriginalURL)
+	c.Redirect(http.StatusFound, url.OriginalURL)
 }
 
 // DeleteURL godoc

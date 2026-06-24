@@ -31,3 +31,6 @@ go.work.sum
 
 # OpenCode
 .opencode/
+
+# Plan
+plan/
